@@ -130,7 +130,7 @@ if (character && enemy_body) hit_enemy <= 1'b1;
 At the end of the frame, WAIT_BLANK sees `hit_enemy` and starts the death.
 
 ### Coin Logic
-
+Each level can have up to 4 coins, which are drawn in `coin.v`. `coin_layer.v` holds the locations of all the coins for a level. 
 ### Death Counter
 
 ### Checkpoints
