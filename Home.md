@@ -1,0 +1,142 @@
+# Worlds Hardest Game on an FPGA
+ECE 287 Digital Systems Design   -   Dr. Jamieson   -   Fall 2026   -   Jackson Adams and Garrett Moore
+## Demo Video
+
+## Overview
+Over this semester, we have built a clone of the well-known flash game: _The Worlds Hardest Game_. This was done entirely in Verilog on an Altera (Intel) Cyclone V SoC FPGA. The goal is to guide your player (the red square) through the blue enemies while grabbing coins and checkpoints, and make it to the finish. Our game includes 5 levels, all of which are (near) direct copies from the original game. A big goal of the project was to try and build the module in a way that makes implementing more levels easier, with tile mapping and predefined enemy movement patterns, you simply have to place the coordinates of coins and enemies in the level_settings.v file, and lay out a new level in the level_rom.v file.
+
+## Background
+### The Original Game
+The Worlds Hardest Game is a Flash Game made by Stephen Critoph in 2007. In the game, the player must control a red square through blue enemies, and collect coins and checkpoints on their way to the finish. The original game contains 30 levels ramping up in difficulty.
+### Hardware: DE1-SoC (Cyclone V)
+**Board Interfaces:** Includes VGA video output, composite video input (ADV7180 decoder), audio CODEC (WM8731), PS/2, and 40-pin GPIO expansion headers.
+**Clock**: 50MHz
+
+
+### VGA and the Frame Buffer
+### Starting Skeleton
+
+## Design
+### File Hierarchy
+The game is run by one main module, game_renderer.v (the FSM and game logic), which uses smaller helper modules for the level setup, tiles and walls, the player, enemies, coins, the death counter, pixel colors and the level skip buttons. All of the Verilog source is in the rtl/ folder, and the generated frame memory (vga_frame.v and image.mif) is in the ip/ folder. The design was built off of a skeleton by Dr. Peter Jamieson, the skeleton set the framework for a working display including the vga_driver_to_frame_buf.v, and a few helper modules to work debounce, a frame buffer, and a 640x480 display
+```text
+vga_driver_to_frame_buf.v       (top module: clock, buttons, VGA pins)
+├── debounce.v                  (class starter)
+├── vga_frame_driver.v          (class starter: framebuffer, double buffer)
+│   ├── vga_frame        x3     (class starter: frame memories)
+│   └── vga_driver.v            (class starter: 640x480 VGA timing)
+└── game_renderer.v             (FSM, game logic)
+    ├── level_settings.v        (per-level setup: start spot, enemies, coins)
+    ├── tile_walls.v            (pixel to tile, and automatic walls)
+    │   └── level_rom.v  x5     (tile map lookup: current tile + 4 neighbors)
+    ├── player_hitbox.v         (6x6 player square and its 4 wall strips)
+    ├── enemy_unit.v     x12    (one enemy: patrol movement and hit box)
+    │   ├── square_mover.v      (walks the enemy around a square path)
+    │   └── enemy.v             (4x4 enemy hit box)
+    ├── coin_layer.v            (the 4 coins of a level)
+    │   └── coin.v       x4     (3x3 coin and its outline)
+    ├── death_text.v            ("DEATHS: n" in a 3x5 pixel font)
+    ├── pixel_color.v           (colors and the death fade)
+    └── skip_buttons.v          (next/previous level buttons)
+```
+### Display
+There are two main modules that work the display: vga_driver_to_frame_buf.v (which instantiates some helper modules), and level_rom.v that works layout for each level. First, the vga_driver_to_frame_buf.v file drives a 640x480, 60FPS display. Although, with our FPGA, we do not have enough on-chip memory to drive a 24-bit color on the display. So, it is broken down into a 160x120 picture instead to save memory: `address = (x/4) * 120 + (y/4);`.
+
+Then, our level_rom.v file allows you to build levels with a simple encoder/decoder. The tile_walls.v file breaks the display further into a 20x15 tile map of 8x8 pixel squares, and asks level_rom.v what each tile is. Then, based off of the value of `reg [2:0] level`, a specific levels layout will be assigned to the tiles. 
+```verilog
+case (letter)
+    "F": tile = FLOOR;
+    "S": tile = START;
+    "E": tile = FINISH;
+    "C": tile = CHECKPOINT;
+    default: tile = BACKGROUND;
+endcase
+```
+And then mapped out onto the 20x15 display with another case statement:
+```verilog
+else if(level == 3'd3) begin
+    case(row)
+        4'd0:  line = "....................";
+        4'd1:  line = "....................";
+        4'd2:  line = "....................";
+        4'd3:  line = "....FFFFFFFFFFFF....";
+        4'd4:  line = "....FFFFFFFFFFFF....";
+        4'd5:  line = "....FFFFFFFFFFFF....";
+        4'd6:  line = ".SSSFFFFFFFFFFFFEEE.";
+        4'd7:  line = ".SSSFFFFFFFFFFFFEEE.";
+        4'd8:  line = "....FFFFFFFFFFFF....";
+        4'd9:  line = "....FFFFFFFFFFFF....";
+        4'd10: line = "....FFFFFFFFFFFF....";
+        4'd11: line = "....................";
+        4'd12: line = "....................";
+        4'd13: line = "....................";
+        4'd14: line = "....................";
+        default: line = "....................";
+    endcase
+end
+```
+From this, tile_walls.v finds the tile under each pixel (and draws a wall wherever a background tile touches a non-background tile), and pixel_color.v gives each tile type a color that is shown on the display.
+### Player Movement & Wall Collision
+
+The player is a 6x6 red square (drawn by player_hitbox.v), where `char_x` and `char_y` marks the top left position of the square. Movement happens in game_renderer.v's WAIT_BLANK state, once per frame, while the screen isn't being drawn. A 1-bit count flips every frame, and the player only moves when count == 1. That works out to 1 pixel every other frame, about 30 pixels per second. move[3:0] comes from the buttons (0 right, 1 left, 2 down, 3 up). Each direction moves 1 pixel if its button is pressed, the opposite button isn't, the player isn't at the screen edge, and that side isn't blocked.
+#### Wall collision
+4 Wires come out of player_hitbox.v, `at_left_strip, at_right_strip`, and so on that works as a 1 pixel outline of the player. While DRAW paints the screen, if a pixel is a wall (from tile_walls.v) and inside one of those strips, it sets that side’s flag:
+```verilog
+if (wall) begin
+    if (at_left_strip)  block_left  <= 1'b1;
+    if (at_right_strip) block_right <= 1'b1;
+    ...
+end
+```
+This stops the player movement.
+
+### Enemy Movement and Collision
+
+Each of the 12 enemies is its own enemy_unit.v, which holds its patrol position, its square_mover and its hit box.
+
+Movement mode 1: patrol (levels 0, 1 and 3)
+
+All enemies move together on the same every-other-frame beat as the player: WAIT_BLANK sends every enemy_unit a one-clock `e_step` pulse, and each one moves itself. Even enemies move one way and odd enemies (`ODD = 1`) move the opposite way, which gives the zig-zag look.
+e_vert picks left/right (it changes x) or up/down (it changes y). e_speed is how many pixels they move per step.
+Only enemy 0 is checked for bouncing, back in game_renderer.v. When it reaches e_right, the shared direction bit e_dir flips, and when it gets back to e_left, it flips again. Every other enemy just follows e_dir.
+```verilog
+// game_renderer.v
+if (e_dir == 1'b0) begin
+    if (e0_pos >= e_right)
+        e_dir <= 1'b1;
+...
+// enemy_unit.v
+e_x <= (e_dir ^ ODD) ? e_x - speed : e_x + speed;
+```
+That's why the distance between the bounds has to be a multiple of the speed. Otherwise enemy 0 skips past the bound.
+
+Movement mode 2: square path (level 2)
+
+Each enemy_unit has its own square_mover. It remembers which side of the square the enemy is on (dir: 0 top, 1 right, 2 bottom, 3 left) and how far along that side it is (step).
+On each tick it adds speed to step. When it reaches the corner, step goes back to 0 and dir goes up by 1, which is a turn.
+It then turns that into an x/y position: corner + offset. Counter-clockwise is the same path flipped left to right.
+Starting each enemy at a different dir/step spaces them out around the ring. Leaving one spot empty makes the gap.
+A mux in enemy_unit.v picks which position to draw: `d_x = square ? s_x : e_x`.
+
+Collision
+
+Collision happens in DRAW, the same "notes while painting" trick as walls. If the pixel being painted is both player and enemy, you got hit:
+
+### Coin Logic
+
+### Death Counter
+
+### Checkpoints
+
+### Adding New Levels
+
+## Results
+### What Works
+### Resource Usage
+### Improvements Along the Way
+### Pictures
+
+## Conclusion
+
+## Citations
+
