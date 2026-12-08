@@ -10,13 +10,16 @@ Over this semester, we have built a clone of the well-known flash game: _The Wor
 The Worlds Hardest Game is a Flash Game made by Stephen Critoph in 2007. In the game, the player must control a red square through blue enemies, and collect coins and checkpoints on their way to the finish. The original game contains 30 levels ramping up in difficulty.
 ### Hardware: DE1-SoC (Cyclone V)
 **Board Interfaces:** Includes VGA video output, composite video input (ADV7180 decoder), audio CODEC (WM8731), PS/2, and 40-pin GPIO expansion headers.\
-**Clock**: 50MHz
+**Clock**: 50MHz\
+**Ports: ** VGA DAC + DB-15 port
 
 
 ### VGA and the Frame Buffer
+The VGA reads from the Frame Buffer memory, one line at a time. But our system isn't fast enough to computer every pixel to keep up with our monitor, so we extend our "display" to 800 x  525 per frame to give the FPGA time to sync. This is to help prevent screen tearing when updating the display. 
 ### Starting Skeleton
-
+Our project started with a working project by Dr. Peter Jamieson, this includes: `vga_driver_to_frame_buf.v, debounce.v, vga_frame_driver.v, vga_frame.v, vga_driver.v`. This folder set up a display that refreshes a .mif file 60 times a second, and paints it on the screen. All these files still drive our display, but instead of driving a .mif file, it drives what we assigned in our game logic. 
 ## Design
+
 ### File Hierarchy
 The game is run by one main module, game_renderer.v (the FSM and game logic), which uses smaller helper modules for the level setup, tiles and walls, the player, enemies, coins, the death counter, pixel colors and the level skip buttons. All of the Verilog source is in the rtl/ folder, and the generated frame memory (vga_frame.v and image.mif) is in the ip/ folder. The design was built off of a skeleton by Dr. Peter Jamieson, the skeleton set the framework for a working display including the vga_driver_to_frame_buf.v, and a few helper modules to work debounce, a frame buffer, and a 640x480 display
 ```text
@@ -121,6 +124,10 @@ A mux in enemy_unit.v picks which position to draw: `d_x = square ? s_x : e_x`.
 Collision
 
 Collision happens in DRAW, the same "notes while painting" trick as walls. If the pixel being painted is both player and enemy, you got hit:
+```verilog
+if (character && enemy_body) hit_enemy <= 1'b1;
+```
+At the end of the frame, WAIT_BLANK sees `hit_enemy` and starts the death.
 
 ### Coin Logic
 
