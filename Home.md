@@ -9,7 +9,7 @@ Over this semester, we have built a clone of the well-known flash game: _The Wor
 ### The Original Game
 The Worlds Hardest Game is a Flash Game made by Stephen Critoph in 2007. In the game, the player must control a red square through blue enemies, and collect coins and checkpoints on their way to the finish. The original game contains 30 levels ramping up in difficulty.
 ### Hardware: DE1-SoC (Cyclone V)
-**Board Interfaces:** Includes VGA video output, composite video input (ADV7180 decoder), audio CODEC (WM8731), PS/2, and 40-pin GPIO expansion headers.
+**Board Interfaces:** Includes VGA video output, composite video input (ADV7180 decoder), audio CODEC (WM8731), PS/2, and 40-pin GPIO expansion headers.\
 **Clock**: 50MHz
 
 
