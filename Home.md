@@ -196,7 +196,8 @@ Each character is stored as a 15-bit picture (5 rows of 3 bits), and a pixel is 
 5'd2: glyph = 15'b111_001_111_100_111;   // the number 2
 assign on = in_box && (px != 2'd3) && glyph[5'd14 - (py * 3 + px)];
 ```
-```
+
+
 <p align="center">
   <img src="https://github.com/user-attachments/assets/431307c3-4d1f-4986-b408-bb43e02c24a4" alt="Death counter and goal zone" width="500" />
 </p>
