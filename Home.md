@@ -1,7 +1,7 @@
 # Worlds Hardest Game on an FPGA
 ECE 287 Digital Systems Design   -   Dr. Jamieson   -   Fall 2026   -   Jackson Adams and Garrett Moore
 ## Demo Video
-
+[Video Demo](https://youtu.be/1flJScHKXeo)
 ## Overview
 Over this semester, we have built a clone of the well-known flash game: _The Worlds Hardest Game_. This was done entirely in Verilog on an Altera (Intel) Cyclone V SoC FPGA. The goal is to guide your player (the red square) through the blue enemies while grabbing coins and checkpoints, and make it to the finish. Our game includes 5 levels, all of which are (near) direct copies from the original game. A big goal of the project was to try and build the module in a way that makes implementing more levels easier, with tile mapping and predefined enemy movement patterns, you simply have to place the coordinates of coins and enemies in the level_settings.v file, and lay out a new level in the level_rom.v file.
 
