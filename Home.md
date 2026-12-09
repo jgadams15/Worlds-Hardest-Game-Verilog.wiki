@@ -173,10 +173,30 @@ At the end of the frame, WAIT_BLANK sees `hit_enemy` and starts the death.
 <p align="center"><em></em></p>
 
 ### Coin Logic
-Each level can have up to 4 coins, which are drawn in `coin.v`. `coin_layer.v` holds the locations of all the coins for a level.
+Each level can have up to 4 coins, which are drawn in `coin.v`. `coin_layer.v` holds the locations of all the coins for a level. When the player outline overlaps with a coin, the DRAW state increments `coin_collected` and the coin is removed from the display. In order for a level to be finished, all coins must be collected, if there is any.
 
 ### Death Counter
-
+The death counter works essentially as a big text box, mapped into the top right corner of the screen (44x5 pixels, starting at x = 115, y = 2):
+```verilog
+wire in_box = (vx >= X0) && (vx < X0 + 8'd44) && (vy >= Y0) && (vy < Y0 + 8'd5);
+```
+This text box is then broken down into 11 slots, each a 4x5 pixel rectangle holding one character (a 3x5 letter plus a 1 pixel gap):
+```verilog
+wire [3:0] slot = dx[5:2];       // which letter (dx / 4)
+wire [1:0] px = dx[1:0];         // column inside the letter, 3 = the gap
+```
+The first 7 characters hold "DEATHS:", the 8th is a space, and then based on the count of deaths, `deaths_h`, `deaths_t`, and `deaths_o` (hundreds, tens, and ones) will display a certain value, corresponding to the number of deaths the player has.
+```verilog
+4'd8: code = (hundreds != 0) ? hundreds : (tens != 0) ? tens : ones;
+4'd9: code = (hundreds != 0) ? tens     : (tens != 0) ? ones : BLANK;
+4'd10: code = (hundreds != 0) ? ones    : BLANK;
+```
+Each character is stored as a 15-bit picture (5 rows of 3 bits), and a pixel is turned on if its bit is 1:
+```verilog
+5'd2: glyph = 15'b111_001_111_100_111;   // the number 2
+assign on = in_box && (px != 2'd3) && glyph[5'd14 - (py * 3 + px)];
+```
+```
 <p align="center">
   <img src="https://github.com/user-attachments/assets/431307c3-4d1f-4986-b408-bb43e02c24a4" alt="Death counter and goal zone" width="500" />
 </p>
