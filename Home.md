@@ -167,14 +167,27 @@ if (character && enemy_body) hit_enemy <= 1'b1;
 
 At the end of the frame, WAIT_BLANK sees `hit_enemy` and starts the death.
 
+<p align="center">
+  <img src="https://github.com/user-attachments/assets/283401f5-7d23-48b6-9fe2-6b3208a24857" alt="Player colliding with enemy closeup" width="500" />
+</p>
+<p align="center"><em>Player hit box overlapping an enemy, which triggers a death</em></p>
+
 ### Coin Logic
 Each level can have up to 4 coins, which are drawn in `coin.v`. `coin_layer.v` holds the locations of all the coins for a level.
 
 ### Death Counter
 
+<p align="center">
+  <img src="https://github.com/user-attachments/assets/431307c3-4d1f-4986-b408-bb43e02c24a4" alt="Death counter and goal zone" width="500" />
+</p>
+<p align="center"><em>Death counter in the top corner, next to the green goal zone</em></p>
+
 ### Checkpoints
 
 ### Adding New Levels
+
+
+
 
 ## Results
 ### What Works
