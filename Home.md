@@ -21,7 +21,10 @@ The Worlds Hardest Game is a Flash Game made by Stephen Critoph in 2007. In the 
 <p align="center"><em>Left: DE1-SoC board running the game. Right: GPIO wiring to the breadboard.</em></p>
 ### GPIO Controller
 
-<img width="2576" height="1932" alt="08 Breadboard push-button controls" src="https://github.com/user-attachments/assets/e59064cd-8007-4c63-9009-aab925cecb68" />
+
+  <img src="https://github.com/user-attachments/assets/213e65e4-3485-431e-a1ba-d6ba95143ec4" alt="Breadboard push-button controls" width="600" />
+</p>
+<p align="center"><em>Breadboard push-button controls wired to the DE1-SoC GPIO header</em></p>
 
 ### VGA and the Frame Buffer
 The VGA reads from the Frame Buffer memory, one line at a time. But our system isn't fast enough to computer every pixel to keep up with our monitor, so we extend our "display" to 800 x  525 per frame to give the FPGA time to sync. This is to help prevent screen tearing when updating the display. 
