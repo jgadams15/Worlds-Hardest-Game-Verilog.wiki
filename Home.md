@@ -174,6 +174,9 @@ On each tick it adds speed to step. When it reaches the corner, step goes back t
 
 Starting each enemy at a different dir/step spaces them out around the ring. Leaving one spot empty makes the gap. A mux in enemy_unit.v picks which position to draw: `d_x = square ? s_x : e_x`.
 
+## Movement Mode 3 -- Random Movement
+GARRETT DO THIS
+
 #### Collision
 
 Collision happens in DRAW, the same "notes while painting" trick as walls. If the pixel being painted is both player and enemy, you got hit:
@@ -225,6 +228,7 @@ assign on = in_box && (px != 2'd3) && glyph[5'd14 - (py * 3 + px)];
 <p align="center"><em></em></p>
 
 ### Intermission Screen
+GARRETT DO THIS
 
 <p align="center">
   <img src="https://github.com/user-attachments/assets/5fbc7d76-c716-4e62-9e0c-1c378ceefc50" alt="Intermission screen" width="45%" />
@@ -233,6 +237,7 @@ assign on = in_box && (px != 2'd3) && glyph[5'd14 - (py * 3 + px)];
 <p align="center"><em>The intermission screen between levels</em></p>
 
 ### Checkpoints
+GARRETT DO THIS
 
 <p align="center">
   <img src="https://github.com/user-attachments/assets/27fec76a-8dd6-410e-9545-5a9b9460a8aa" alt="Level with middle checkpoint full view" width="600" />
@@ -240,6 +245,104 @@ assign on = in_box && (px != 2'd3) && glyph[5'd14 - (py * 3 + px)];
 <p align="center"><em>A level with a checkpoint in the middle</em></p>
 
 ### Adding New Levels
+Levels are built from two pieces of data: a **map** (what the tiles look like) and **settings** (where the player, enemies and coins go). The map lives in `level_rom.v` and the settings live in `level_settings.v`, so in most cases you never have to touch the game logic in `game_renderer.v`. Everything uses the game's 160x120 pixel grid, and one tile is 8x8 pixels, so tile column `c` starts at `x = 8*c` and tile row `r` starts at `y = 8*r`.
+
+
+**Step 1: Draw the map in level_rom.v**
+Add a new block before the final `else`. Each level is 15 rows of exactly 20 characters, one character per tile:
+
+| Letter | Tile | Color |
+|---|---|---|
+| `.` | background (walls are drawn automatically around it) | lavender |
+| `F` | floor | checkerboard |
+| `S` | start zone | green |
+| `E` | finish zone | green |
+| `C` | checkpoint | green |
+
+```verilog
+// LEVEL 7 ====================================================
+else if (level == 3'd7) begin
+case (row)
+    4'd0:  line = "....................";
+    4'd1:  line = "....................";
+    4'd2:  line = "....................";
+    4'd3:  line = "....................";
+    4'd4:  line = ".SSS.FFFFFFFFFF.EEE.";
+    4'd5:  line = ".SSSFFFFFFFFFFFFEEE.";
+    4'd6:  line = ".SSSFFFFCCFFFFFFEEE.";
+    4'd7:  line = ".SSSFFFFCCFFFFFFEEE.";
+    4'd8:  line = ".SSSFFFFFFFFFFFFEEE.";
+    4'd9:  line = ".SSS.FFFFFFFFFF.EEE.";
+    4'd10: line = "....................";
+    4'd11: line = "....................";
+    4'd12: line = "....................";
+    4'd13: line = "....................";
+    4'd14: line = "....................";
+    default: line = "....................";
+endcase
+end
+```
+Walls between background and game tiles are handled by `tile_walls.v`, so you don't have to worry about this.
+
+
+#### Step 2: Fill in the settings in level_settings.v
+Add an additional case statement in level_settings.v, simply copy the format of the previous case statements, the description of what variables do what is listed below:
+
+**Player start:** the top left corner of the 6x6 player. Put it inside an `S` tile.
+```verilog
+char_start_x = 8'd14; char_start_y = 8'd52;
+```
+
+**Coins (up to 4):** `L_C_ON` turns each coin on (bit 0 = coin 0). Each coin's x/y is the top left of its 3x3 square. Coins that are off still need a value (use 0).
+```verilog
+L_C_ON = 4'b0011;                         // coins 0 and 1 are used
+L_C0_X = 8'd98;  L_C0_Y = 8'd42;
+L_C1_X = 8'd114; L_C1_Y = 8'd66;
+L_C2_X = 8'd0;   L_C2_Y = 8'd0;  L_C3_X = 8'd0; L_C3_Y = 8'd0;
+```
+
+**Enemies (up to 12):** `L_ON` turns each enemy on (bit 0 = enemy 0). Then pick one of the two movement modes.
+
+*Mode 1, patrol (like levels 1, 3 and 4).* Every enemy moves back and forth between the same two bounds. Each enemy only gets its own **lane**.
+```verilog
+L_SQUARE = 1'b0;
+L_VERT   = 1'b1;                   // 1 = up/down, 0 = left/right
+L_SPEED  = 8'd2;                   // pixels per step
+L_LEFT   = 8'd26; L_RIGHT = 8'd82; // the two bounds (y bounds when L_VERT = 1)
+L_ON     = 12'b111111111111;
+L_E0_LANE = 8'd34; L_E1_LANE = 8'd42; ...   // each enemy's x (or y when L_VERT = 0)
+```
+Even enemies start at `L_LEFT` and odd enemies start at `L_RIGHT`, which gives the zig-zag look. **`L_RIGHT - L_LEFT` must be a multiple of `L_SPEED`**, or the enemies step past their bound.
+
+*Mode 2, square path (like level 2).* Enemies walk around a square. `L_SQ_X/Y` is the square's top left corner and `L_SIDE` is its side length. Each enemy gets a starting side (`DIR`: 0 top, 1 right, 2 bottom, 3 left) and how far along that side it starts (`STEP`). Spreading them out evenly and leaving one off makes the gap.
+```verilog
+L_SQUARE = 1'b1;
+L_SQ_X = 8'd66; L_SQ_Y = 8'd42; L_SIDE = 8'd24;
+L_CCW  = 12'b000000000000;           // 1 = that enemy goes counter-clockwise
+L_E0_DIR = 2'd0; L_E0_STEP = 8'd0;
+L_E1_DIR = 2'd0; L_E1_STEP = 8'd8;
+...
+```
+
+
+#### Step 3: Let the game reach the new level
+In `game_renderer.v`, raise the last level:
+```verilog
+parameter [2:0] LAST_LEVEL = 3'd7;
+```
+After the last level, `next_level` goes back to `3'd0`, and the skip buttons wrap around the same way.
+
+#### Step 4: Add the intermission card (optional)
+`intermission_text.v` shows a card before each level. It picks the text using `{upcoming_level, row}`, so level 7's three lines are `5'd28`, `5'd29` and `5'd30`:
+```verilog
+5'd28: begin line = "LEVEL 8                 "; length = 5'd7; end
+5'd29: begin line = "YOUR FIRST LINE         "; length = 5'd15; end
+5'd30: begin line = "YOUR SECOND LINE.       "; length = 5'd17; end
+```
+Each line is at most 24 characters, padded with spaces, and `length` is the number of real characters (used to center the text). The card's font has A to Z, 1 to 7, and `. , ' /`, but **no 8**, so "LEVEL 8" needs an `"8"` glyph added to the font first. Without a card entry, the card is just blank for 90 frames.
+
+#### Step 5: Test it
+Compile, then use the level skip buttons (KEY[1] next, KEY[2] previous) to jump straight to the new level. Check that the walls close the level in, the player starts inside the start zone, the enemies turn at the right spots, and that grabbing every coin and reaching the finish moves you on.
 
 ## Results
 ### What Works
