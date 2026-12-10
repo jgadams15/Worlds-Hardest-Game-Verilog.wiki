@@ -44,7 +44,10 @@ Our project started with a working project by Dr. Peter Jamieson, this includes:
 
 ### FSM
 
-<img width="1668" height="2157" alt="IMG_0020" src="https://github.com/user-attachments/assets/a68a961f-15c3-48e5-b318-1e0c32c5e44c" />
+<p align="center">
+  <img src="https://github.com/user-attachments/assets/a68a961f-15c3-48e5-b318-1e0c32c5e44c" alt="Game FSM diagram" width="500" />
+</p>
+<p align="center"><em>State diagram of the game FSM</em></p>
 
 ### File Hierarchy
 The game is run by one main module, game_renderer.v (the FSM and game logic), which uses smaller helper modules for the level setup, tiles and walls, the player, enemies, coins, the death counter, pixel colors and the level skip buttons. All of the Verilog source is in the rtl/ folder, and the generated frame memory (vga_frame.v and image.mif) is in the ip/ folder. The design was built off of a skeleton by Dr. Peter Jamieson, the skeleton set the framework for a working display including the vga_driver_to_frame_buf.v, and a few helper modules to work debounce, a frame buffer, and a 640x480 display.
@@ -178,7 +181,11 @@ At the end of the frame, WAIT_BLANK sees `hit_enemy` and starts the death.
 
 ### Coin Logic
 Each level can have up to 4 coins, which are drawn in `coin.v`. `coin_layer.v` holds the locations of all the coins for a level. When the player outline overlaps with a coin, the DRAW state increments `coin_collected` and the coin is removed from the display. In order for a level to be finished, all coins must be collected, if there is any.
-<img width="5712" height="4284" alt="06 Level with coins full view" src="https://github.com/user-attachments/assets/575410df-df56-4bc2-b44d-88a7614d8781" />
+
+<p align="center">
+  <img src="https://github.com/user-attachments/assets/575410df-df56-4bc2-b44d-88a7614d8781" alt="Level with coins full view" width="600" />
+</p>
+<p align="center"><em>A level with coins to collect before the finish</em></p>
 
 ### Death Counter
 The death counter works essentially as a big text box, mapped into the top right corner of the screen (44x5 pixels, starting at x = 115, y = 2):
@@ -202,29 +209,32 @@ Each character is stored as a 15-bit picture (5 rows of 3 bits), and a pixel is 
 assign on = in_box && (px != 2'd3) && glyph[5'd14 - (py * 3 + px)];
 ```
 
-
 <p align="center">
   <img src="https://github.com/user-attachments/assets/431307c3-4d1f-4986-b408-bb43e02c24a4" alt="Death counter and goal zone" width="500" />
 </p>
 <p align="center"><em></em></p>
 
-
 ### Intermission Screen
 
-### Chec
-<img width="5712" height="4284" alt="07 Level with middle checkpoint full view" src="https://github.com/user-attachments/assets/27fec76a-8dd6-410e-9545-5a9b9460a8aa" />
-kpoints
+<p align="center">
+  <img src="https://github.com/user-attachments/assets/5fbc7d76-c716-4e62-9e0c-1c378ceefc50" alt="Intermission screen" width="45%" />
+  <img src="https://github.com/user-attachments/assets/beb7fe60-b6e6-477b-971b-7956fda8cb4c" alt="Intermission screen" width="45%" />
+</p>
+<p align="center"><em>The intermission screen between levels</em></p>
+
+### Checkpoints
+
+<p align="center">
+  <img src="https://github.com/user-attachments/assets/27fec76a-8dd6-410e-9545-5a9b9460a8aa" alt="Level with middle checkpoint full view" width="600" />
+</p>
+<p align="center"><em>A level with a checkpoint in the middle</em></p>
 
 ### Adding New Levels
-
-
-
 
 ## Results
 ### What Works
 ### Resource Usage
 ### Improvements Along the Way
-
 
 ## Conclusion
 
