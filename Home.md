@@ -43,16 +43,12 @@ Our project started with a working project by Dr. Peter Jamieson, this includes:
 ## Design
 
 ### FSM
+
 <p align="center">
   <img src="https://github.com/user-attachments/assets/a6598516-2947-4ac0-bdd5-15c8bbadedb2" alt="Game FSM diagram" width="600" />
 </p>
 <p align="center"><em>State diagram of the game FSM</em></p>
 
-
-<p align="center">
-  <img src="https://github.com/user-attachments/assets/a68a961f-15c3-48e5-b318-1e0c32c5e44c" alt="Game FSM diagram" width="500" />
-</p>
-<p align="center"><em>State diagram of the game FSM</em></p>
 
 ### File Hierarchy
 The game is run by one main module, game_renderer.v (the FSM and game logic), which uses smaller helper modules for the level setup, tiles and walls, the player, enemies, coins, the death counter, pixel colors and the level skip buttons. All of the Verilog source is in the rtl/ folder, and the generated frame memory (vga_frame.v and image.mif) is in the ip/ folder. The design was built off of a skeleton by Dr. Peter Jamieson, the skeleton set the framework for a working display including the vga_driver_to_frame_buf.v, and a few helper modules to work debounce, a frame buffer, and a 640x480 display.
