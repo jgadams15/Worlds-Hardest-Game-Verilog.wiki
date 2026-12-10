@@ -43,6 +43,11 @@ Our project started with a working project by Dr. Peter Jamieson, this includes:
 ## Design
 
 ### FSM
+<p align="center">
+  <img src="https://github.com/user-attachments/assets/a6598516-2947-4ac0-bdd5-15c8bbadedb2" alt="Game FSM diagram" width="600" />
+</p>
+<p align="center"><em>State diagram of the game FSM</em></p>
+
 
 <p align="center">
   <img src="https://github.com/user-attachments/assets/a68a961f-15c3-48e5-b318-1e0c32c5e44c" alt="Game FSM diagram" width="500" />
