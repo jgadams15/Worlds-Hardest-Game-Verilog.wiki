@@ -248,7 +248,7 @@ GARRETT DO THIS
 Levels are built from two pieces of data: a **map** (what the tiles look like) and **settings** (where the player, enemies and coins go). The map lives in `level_rom.v` and the settings live in `level_settings.v`, so in most cases you never have to touch the game logic in `game_renderer.v`. Everything uses the game's 160x120 pixel grid, and one tile is 8x8 pixels, so tile column `c` starts at `x = 8*c` and tile row `r` starts at `y = 8*r`.
 
 
-**Step 1: Draw the map in level_rom.v**
+**Step 1: Draw the map in level_rom.v**\
 Add a new block before the final `else`. Each level is 15 rows of exactly 20 characters, one character per tile:
 
 | Letter | Tile | Color |
