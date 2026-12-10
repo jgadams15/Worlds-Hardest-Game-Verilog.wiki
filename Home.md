@@ -42,6 +42,10 @@ Our project started with a working project by Dr. Peter Jamieson, this includes:
 
 ## Design
 
+### FSM
+
+<img width="1668" height="2157" alt="IMG_0020" src="https://github.com/user-attachments/assets/a68a961f-15c3-48e5-b318-1e0c32c5e44c" />
+
 ### File Hierarchy
 The game is run by one main module, game_renderer.v (the FSM and game logic), which uses smaller helper modules for the level setup, tiles and walls, the player, enemies, coins, the death counter, pixel colors and the level skip buttons. All of the Verilog source is in the rtl/ folder, and the generated frame memory (vga_frame.v and image.mif) is in the ip/ folder. The design was built off of a skeleton by Dr. Peter Jamieson, the skeleton set the framework for a working display including the vga_driver_to_frame_buf.v, and a few helper modules to work debounce, a frame buffer, and a 640x480 display.
 
@@ -174,6 +178,7 @@ At the end of the frame, WAIT_BLANK sees `hit_enemy` and starts the death.
 
 ### Coin Logic
 Each level can have up to 4 coins, which are drawn in `coin.v`. `coin_layer.v` holds the locations of all the coins for a level. When the player outline overlaps with a coin, the DRAW state increments `coin_collected` and the coin is removed from the display. In order for a level to be finished, all coins must be collected, if there is any.
+<img width="5712" height="4284" alt="06 Level with coins full view" src="https://github.com/user-attachments/assets/575410df-df56-4bc2-b44d-88a7614d8781" />
 
 ### Death Counter
 The death counter works essentially as a big text box, mapped into the top right corner of the screen (44x5 pixels, starting at x = 115, y = 2):
@@ -203,7 +208,12 @@ assign on = in_box && (px != 2'd3) && glyph[5'd14 - (py * 3 + px)];
 </p>
 <p align="center"><em></em></p>
 
-### Checkpoints
+
+### Intermission Screen
+
+### Chec
+<img width="5712" height="4284" alt="07 Level with middle checkpoint full view" src="https://github.com/user-attachments/assets/27fec76a-8dd6-410e-9545-5a9b9460a8aa" />
+kpoints
 
 ### Adding New Levels
 
@@ -214,7 +224,7 @@ assign on = in_box && (px != 2'd3) && glyph[5'd14 - (py * 3 + px)];
 ### What Works
 ### Resource Usage
 ### Improvements Along the Way
-### Pictures
+
 
 ## Conclusion
 
