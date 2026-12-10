@@ -28,7 +28,7 @@ The Worlds Hardest Game is a Flash Game made by Stephen Critoph in 2007. In the 
 <p align="center"><em>Left: DE1-SoC board running the game. Right: GPIO wiring to the breadboard.</em></p>
 
 ### GPIO Controller
-
+ GARRETT DO THIS
 <p align="center">
   <img src="https://github.com/user-attachments/assets/213e65e4-3485-431e-a1ba-d6ba95143ec4" alt="Breadboard push-button controls" width="600" />
 </p>
@@ -43,6 +43,15 @@ Our project started with a working project by Dr. Peter Jamieson, this includes:
 ## Design
 
 ### FSM
+Our FSM is located in our `game_renderer.v` file and drives all of our game logic.\
+
+* LOAD_LEVEL grabs all of the level data from `level_settings.v` including enemy locations, movement, enemy speed, amount of coins, coin placements, player start position.
+* WAIT_BLANK drives the motion logic of player and enemies, shifting their positions based off inputs from the GPIO controller and the instructions from `level_settings.v`
+* DRAW drives the collision detection for walls, enemies, and coins. It then flags these collisions and then handles them back in WAIT_BLANK. This also sets a value to `wr_address` and `wr_data` for a particular pixel, sending a RGB value for a pixel to our `vga_frame.v` and `vga_frame_driver` to handle.
+* NEXT_PIXEL increments the pixel location on the y axis
+* NEXT_COLUMN resets `vy == 1'b0` and moves to the next column by incrementing `vx`. 
+* SETTLE doesn't do anything, it provides an additional clock tick in the cycle as we noticed some screen tearing. This gives the FPGA time to "catch up" before continuing calculations.
+* WAIT_VISIBLE holds the current image displayed on the screen until `frame_done == 1'b0` this is so multiple images aren't sent to the VGA in one frame.
 
 <p align="center">
   <img src="https://github.com/user-attachments/assets/a6598516-2947-4ac0-bdd5-15c8bbadedb2" alt="Game FSM diagram" width="600" />
