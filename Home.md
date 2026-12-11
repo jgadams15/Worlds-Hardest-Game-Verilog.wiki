@@ -28,7 +28,24 @@ The Worlds Hardest Game is a Flash Game made by Stephen Critoph in 2007. In the 
 <p align="center"><em>Left: DE1-SoC board running the game. Right: GPIO wiring to the breadboard.</em></p>
 
 ### GPIO Controller
- GARRETT DO THIS
+We built a four-button controller on a breadboard instead of using the switches on the board to move the player. Each push-button has its own active-low input on the DE1-SoC's GPIO header (1 when released, 0 when pressed). The pin assignments in our Quartus .qsf file use 3.3-V LVTTL:
+
+| GPIO input | FPGA pin | Direction |
+|---|---|---|
+| GPIO_0[0] | AC18 | Right |
+| GPIO_0[1] | Y17 | Left |
+| GPIO_0[2] | AD17 | Down |
+| GPIO_0[3] | Y18 | Up |
+
+In `vga_driver_to_frame_buf.v`, we pass the four GPIO inputs through two registers before using them in the game logic. This synchronizes the external button signals to our 50MHz clock and helps prevent metastability. We invert the synchronized inputs so a pressed button is represented by a 1:
+
+```verilog
+button_meta <= GPIO_0;
+button_sync <= button_meta;
+// game_renderer input: .move(~button_sync)
+```
+
+The lower four red LEDs also display the pressed buttons, which made it possible to check the inputs independently of the VGA display. The player reads the signals in WAIT_BLANK on movement ticks, so holding a button continuously moves the player rather than requiring a separate press for each pixel.
 <p align="center">
   <img src="https://github.com/user-attachments/assets/213e65e4-3485-431e-a1ba-d6ba95143ec4" alt="Breadboard push-button controls" width="600" />
 </p>
@@ -175,7 +192,18 @@ On each tick it adds speed to step. When it reaches the corner, step goes back t
 Starting each enemy at a different dir/step spaces them out around the ring. Leaving one spot empty makes the gap. A mux in enemy_unit.v picks which position to draw: `d_x = square ? s_x : e_x`.
 
 ## Movement Mode 3 -- Random Movement
-GARRETT DO THIS
+For the final level (`level == 3'd6`, displayed as Level 7), we use 21 independent enemies from `random_walk_enemy.v` instead of putting them on predetermined patrol paths. Each one has its own starting x/y coordinates and 16-bit seed, set in `game_renderer.v`.
+
+Each enemy uses a linear feedback shift register (LFSR) to generate pseudo-random numbers without needing any extra hardware or a CPU:
+
+```verilog
+wire [15:0] next_rng = (rng >> 1) ^ (rng[0] ? 16'hB400 : 16'h0000);
+wire [1:0] move_dir = (remaining == 3'd0) ? next_rng[1:0] : direction;
+```
+
+The two lowest bits choose one of four directions (right, left, down, up). The enemy attempts to move one pixel per movement tick and keeps that direction for six ticks before picking another one. Before moving, it checks that its entire 4x4 hit box stays inside the playable rectangle and doesn't overlap the start, checkpoint, or finish zones. If the move isn't legal, it stays in place until it can move again.
+
+Giving the enemies different seeds and starting positions makes their paths look independent. The sequence is pseudo-random, though, so loading the level again restores the same initial positions and seeds. The hit signals from the walkers are combined with the other enemy hit signals, so the same collision logic works for this movement mode.
 
 #### Collision
 
@@ -228,7 +256,15 @@ assign on = in_box && (px != 2'd3) && glyph[5'd14 - (py * 3 + px)];
 <p align="center"><em></em></p>
 
 ### Intermission Screen
-GARRETT DO THIS
+When the player reaches the finish with all required coins and without hitting an enemy, `game_renderer.v` sets `show_intermission`. Instead of immediately loading the next level, the FSM keeps drawing frames but replaces the normal game pixels with pixels from `intermission_text.v`:
+
+```verilog
+wr_data <= show_intermission ? card_color : color;
+```
+
+The text module takes the upcoming level number and the x/y coordinates of the pixel being drawn. It selects three lines of text (the level title and two lines underneath it), centers each line based on its length, and draws each character using a 5x7 pixel font with a one-pixel gap. Each glyph is stored as 35 bits, similar to the smaller font used for the death counter.
+
+While the card is on screen, player and enemy movement and collision checks are paused. `intermission_frames` increments in WAIT_BLANK once per frame, and after 90 frames (about 1.5 seconds at 60 FPS), the game loads the next level. The final level shows an ALL LEVELS CLEARED card before wrapping back to the first level. The debug level skip buttons bypass the card.
 
 <p align="center">
   <img src="https://github.com/user-attachments/assets/5fbc7d76-c716-4e62-9e0c-1c378ceefc50" alt="Intermission screen" width="45%" />
@@ -237,7 +273,25 @@ GARRETT DO THIS
 <p align="center"><em>The intermission screen between levels</em></p>
 
 ### Checkpoints
-GARRETT DO THIS
+Some levels contain green checkpoint tiles, represented by `C` in `level_rom.v` (tile value 3'd4). When the player reaches a checkpoint, we save a new respawn position so the player doesn't have to go all the way back to the start after dying.
+
+During DRAW, we check whether the pixel at the center of the player is on a checkpoint tile:
+
+```verilog
+if (tile == 3'd4 && vx == player_center_x && vy == player_center_y)
+    checkpoint_seen <= 1'b1;
+```
+
+In WAIT_BLANK, we only save the checkpoint if the completed frame had no enemy collision and the player isn't already dying. This way, touching a checkpoint and an enemy in the same frame won't save that checkpoint. The saved position is snapped to one pixel inside the 8x8 tile, centering the 6x6 player within it, and `checkpoint_active` is set.
+
+Once the player's death fade finishes, the respawn position is selected using a mux:
+
+```verilog
+char_x <= checkpoint_active ? respawn_x : char_start_x;
+char_y <= checkpoint_active ? respawn_y : char_start_y;
+```
+
+The checkpoint stays active for the rest of the level (or until another checkpoint is saved), but coins reset after each death, so they still have to be collected again. LOAD_LEVEL clears the checkpoint and restores the new level's normal starting position.
 
 <p align="center">
   <img src="https://github.com/user-attachments/assets/27fec76a-8dd6-410e-9545-5a9b9460a8aa" alt="Level with middle checkpoint full view" width="600" />
